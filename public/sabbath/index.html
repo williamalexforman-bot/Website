@@ -155,6 +155,9 @@ async function getJSON(url){
   try { const r = await fetch(url,{signal:c.signal,cache:"no-store"}); if(!r.ok) throw new Error(r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
+// Previews inside other apps forbid internet access; the browser reports that here.
+let walled = false, why = "";
+addEventListener("securitypolicyviolation", e=>{ if (/connect-src|default-src/.test(e.effectiveDirective||e.violatedDirective)) { walled = true; if (running && !cur && tried) idle(); } });
 let day = "", games = {}, lastOK = 0, tried = false; // games: sport -> list
 function team(c){
   const t = c.team || {}, hex = h => /^[0-9a-f]{6}$/i.test(h||"") ? "#"+h : null;
@@ -194,7 +197,7 @@ async function loadScores(){
       const seen = new Map();
       for (const j of all) for (const e of j.events||[]) { try { const g = parseGame(s,e); if (g) seen.set(g.id,g); } catch {} }
       games[s] = [...seen.values()]; lastOK = Date.now();
-    } catch {} // keep the last good scores; the next pass tries again
+    } catch (e) { why = navigator.onLine===false ? "This device is offline." : /^\d+$/.test(e.message) ? `ESPN answered with error ${e.message}.` : e.name==="AbortError" ? "ESPN took too long to answer." : "The connection to ESPN was blocked."; } // keep the last good scores; the next pass tries again
   }));
   tried = true;
 }
@@ -431,7 +434,8 @@ function drawFoot(){
 }
 function idle(){
   const offline = tried && !lastOK;
-  const t = !tried ? ["Loading games…",""] : offline ? ["Can't reach the scores","Check the internet connection. This page keeps trying on its own."]
+  const t = !tried ? ["Loading games…",""] : offline && walled ? ["Open this in your browser","This preview isn't allowed to use the internet. Open the page in Chrome, Safari or Edge instead."]
+    : offline ? ["Can't reach the scores", why+" This page keeps trying on its own."]
     : [`No games for ${dayName(day,{weekday:"long"})}`, `None of the sports and conferences you picked play on ${dayName(day,{month:"long",day:"numeric"})}. The next day's games come up at noon Eastern.`];
   $("board").innerHTML = `<div class="idle"><h1>${t[0]}</h1><p>${t[1]}</p></div><div class="foot">${day?dayBox():""}</div>`;
 }
