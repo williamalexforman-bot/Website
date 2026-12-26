@@ -150,7 +150,17 @@ const dayName = (d, o) => dayDate(d).toLocaleDateString("en-US",{timeZone:"UTC",
 
 /* ---------- Loading ---------- */
 const API = "https://site.api.espn.com/apis/site/v2/sports/";
+// Ask ESPN directly; if the browser can't, use this site's own /api/scores and stay with whichever works.
+let relay = false;
 async function getJSON(url){
+  const m = /^http/.test(location.protocol) && /sports\/(.+)\/(scoreboard|summary)\?(.*)$/.exec(url);
+  const via = m && `/api/scores?path=${m[1]}&kind=${m[2]}&${m[3]}`;
+  if (!via) return fetchJSON(url);
+  const [a,b] = relay ? [via,url] : [url,via];
+  try { return await fetchJSON(a); }
+  catch (e) { try { const j = await fetchJSON(b); relay = b===via; return j; } catch { throw e; } }
+}
+async function fetchJSON(url){
   const c = new AbortController(), t = setTimeout(()=>c.abort(), 20000);
   try { const r = await fetch(url,{signal:c.signal,cache:"no-store"}); if(!r.ok) throw new Error(r.status); return await r.json(); }
   finally { clearTimeout(t); }

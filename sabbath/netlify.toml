@@ -1,0 +1,4 @@
+# Sabbath Scores as its own Netlify site (base directory: sabbath).
+[build]
+  publish = "../public/sabbath"
+  functions = "netlify/functions"
