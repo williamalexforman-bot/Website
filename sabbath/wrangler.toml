@@ -1,0 +1,9 @@
+# Sabbath Scores as its own Worker. Deploy from this folder with: npx wrangler deploy
+name = "sabbath-scores"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[assets]
+directory = "../public/sabbath"
+binding = "ASSETS"
