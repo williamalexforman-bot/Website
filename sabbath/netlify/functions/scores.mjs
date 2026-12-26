@@ -12,9 +12,8 @@ export default async req => {
   try {
     const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${q.get("path")}/${kind}?${out}`, { signal: AbortSignal.timeout(9000) });
     if (!r.ok) return reply({ error: `ESPN answered ${r.status}` }, 502, "no-store");
-    const j = await r.json();
-    // The page only needs the box score from a summary, which is otherwise very large.
-    return reply(kind === "summary" ? { boxscore: { players: j.boxscore?.players, teams: j.boxscore?.teams } } : { events: j.events }, 200, "public, max-age=0, s-maxage=15");
+    // Passed straight through, unparsed, to stay inside the free hosting plans' processing limits.
+    return new Response(r.body, { status: 200, headers: { "content-type": "application/json", "cache-control": "public, max-age=0, s-maxage=15" } });
   } catch { return reply({ error: "ESPN could not be reached" }, 502, "no-store"); }
 };
 export const config = { path: "/api/scores" };
